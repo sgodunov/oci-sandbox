@@ -1,0 +1,105 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oci-sandbox
+  namespace: oci-sandbox
+  labels:
+    app: oci-sandbox
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: oci-sandbox
+  template:
+    metadata:
+      labels:
+        app: oci-sandbox
+    spec:
+      serviceAccountName: oci-sandbox
+      containers:
+      - name: oci-sandbox
+        image: ghcr.io/sgodunov/oci-sandbox:latest
+        imagePullPolicy: Always
+        command: ["/bin/bash"]
+        args: ["-c", "sleep infinity"]
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: kubeconfig
+          mountPath: /opt/kubeconfig
+          readOnly: true
+        env:
+        - name: KUBECONFIG
+          value: /opt/kubeconfig
+      volumes:
+      - name: kubeconfig
+        secret:
+          secretName: kubeconfig-secret
+          optional: true
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: oci-sandbox
+  namespace: default
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: oci-sandbox
+rules:
+# Core API resources - READ ONLY for testing/monitoring
+- apiGroups: [""]
+  resources: ["pods", "services", "endpoints", "configmaps", "secrets", "nodes", "namespaces", "events"]
+  verbs: ["get", "list", "watch"]
+# Apps API resources - READ ONLY
+- apiGroups: ["apps"]
+  resources: ["deployments", "replicasets", "daemonsets", "statefulsets"]
+  verbs: ["get", "list", "watch"]
+# Networking resources - READ ONLY
+- apiGroups: ["networking.k8s.io"]
+  resources: ["networkpolicies", "ingresses"]
+  verbs: ["get", "list", "watch"]
+# Metrics and monitoring
+- apiGroups: ["metrics.k8s.io"]
+  resources: ["pods", "nodes"]
+  verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: oci-sandbox
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: oci-sandbox
+subjects:
+- kind: ServiceAccount
+  name: oci-sandbox
+  namespace: default
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: oci-sandbox
+  namespace: default
+spec:
+  selector:
+    app: oci-sandbox
+  ports:
+  - name: ssh
+    port: 22
+    targetPort: 22
+  type: ClusterIP
