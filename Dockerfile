@@ -7,7 +7,7 @@ RUN apt-get update \
     && apt-get --yes upgrade
 
 RUN apt-get install --yes python3 python3-pip \
-    htop tree unzip ca-certificates iotop iostat strace ltrace lsof openssl \
+    htop tree unzip ca-certificates iotop strace ltrace lsof openssl \
     bind9-dnsutils iproute2 nmap curl tcpdump iputils-ping mtr iperf3 whois net-tools \
     bridge-utils \
     neovim jq \
@@ -31,4 +31,4 @@ CMD ["sleep", "infinity"]
 LABEL org.opencontainers.image.title="OCI Sandbox"
 LABEL org.opencontainers.image.description="Ubuntu-based image with network and system testing tools"
 LABEL org.opencontainers.image.source="https://github.com/sgodunov/oci-sandbox"
-LABEL org.opencontainers.image.licenses="Apache"
+LABEL org.opencontainers.image.licenses="Apache-2.0"
